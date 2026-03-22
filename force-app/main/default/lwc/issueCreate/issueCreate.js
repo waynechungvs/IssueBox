@@ -16,6 +16,8 @@ import ReproSteps_FIELD from '@salesforce/schema/Issue__c.Repro_Steps__c';
 import Status_FIELD from '@salesforce/schema/Issue__c.Status__c';
 import Type_FIELD from '@salesforce/schema/Issue__c.Type__c';
 import URL_FIELD from '@salesforce/schema/Issue__c.URL__c';
+import AssignedTo_FIELD from '@salesforce/schema/Issue__c.Assigned_To__c';
+import USER_ID from '@salesforce/user/Id';
 /* eslint-disable no-console */
 
 /**
@@ -43,6 +45,7 @@ export default class ItemCreate extends LightningElement {
     urlField = URL_FIELD;
     reportedObjectField = ReportedObject_FIELD;
     reportedRecordField = ReportedRecord_FIELD;
+    assignedToField = AssignedTo_FIELD;
 
     @track path;
 
@@ -55,20 +58,10 @@ export default class ItemCreate extends LightningElement {
     }
     //Process URL
     updateRecordInfoFromUrl(){
-        //If obejctApiName and/or recordId is in URL then use that for Reported_Object__c, Reported_Record__c and URL__c fields
-        if(typeof(this.pageRef) !== 'undefined' && typeof(this.pageRef.attributes) !== 'undefined'){
-            if(typeof(this.pageRef.attributes.objectApiName) !== 'undefined'){
-                this.objectApiName = this.pageRef.attributes.objectApiName;
-            }else{
-                this.objectApiName = null;
-            }
-            if(typeof(this.pageRef.attributes.recordId) !== 'undefined'){
-                this.recordId = this.pageRef.attributes.recordId;
-            }else{
-                this.recordId = null;
-            }
-        }
-        
+        //If objectApiName and/or recordId is in URL then use that for Reported_Object__c, Reported_Record__c and URL__c fields
+        const attrs = this.pageRef && this.pageRef.attributes ? this.pageRef.attributes : null;
+        this.objectApiName = attrs && typeof attrs.objectApiName !== 'undefined' ? attrs.objectApiName : this.objectApiName;
+        this.recordId = attrs && typeof attrs.recordId !== 'undefined' ? attrs.recordId : this.recordId;
         this.pageUrlPath = window.location.pathname;
     }
 
@@ -84,10 +77,16 @@ export default class ItemCreate extends LightningElement {
         //Update page data (object, record ID, URL) with latest info (if it was in console) and submit form
         this.updateRecordInfoFromUrl();
 
-        //Use namespace in fields
-        fields.issuebox__Reported_Object__c = this.objectApiName;
-        fields.issuebox__Reported_Record__c = this.recordId;
-        fields.issuebox__URL__c = this.pageUrlPath;
+        //Populate fields using fieldApiName to be namespace-safe
+        fields[this.reportedObjectField.fieldApiName] = this.objectApiName;
+        fields[this.reportedRecordField.fieldApiName] = this.recordId;
+        fields[this.urlField.fieldApiName] = this.pageUrlPath;
+
+        // If Assigned To is not selected by the user, default to current user
+        const assignedKey = this.assignedToField.fieldApiName;
+        if (!fields[assignedKey]) {
+            fields[assignedKey] = USER_ID;
+        }
         
         this.template.querySelector('lightning-record-edit-form').submit(fields);
     }

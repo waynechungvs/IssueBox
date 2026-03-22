@@ -49,7 +49,7 @@
         <name>Dashboard</name>
     </types>
     <types>
-        <members>Home_Page_Default</members>
+        <!--<members>Home_Page_Default</members>-->
         <members>Issue_Box_UtilityBar</members>
         <members>Issue_Box_UtilityBar1</members>
         <members>Issue_Record_Page</members>
